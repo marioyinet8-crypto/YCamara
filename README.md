@@ -1,50 +1,30 @@
-# CamaraFull 2.1.1 — vídeo, audio, movimiento y conexión WiFi
+# CamaraFull 2.1.2 — vídeo corregido (dec=0)
 
-## Corrección de instalación (2.1.1)
-La 2.1.0 se empaquetó con un formato distinto al de la 2.0.1 (el manifiesto iba primero y `classes.dex` al final, sin los recursos de Kotlin). En algunos instaladores Android 7 eso podía quedarse en «Instalando…».
-La 2.1.1 vuelve al mismo empaquetado exacto de la 2.0.1 que sí funcionaba: `classes.dex` al principio, 31 entradas, `resources.arsc` sin comprimir y alineado, firma v1+v2 (v3 en Android 14) y la misma clave de firma. Además el dex es más pequeño y se optimiza en unos segundos.
+## Causa del vídeo en negro / dec=0
+La app recibía los fotogramas (velocidad, resolución y kbps correctos), pero el `VideoDecoder` solo los recibía a través de `FrameOrder`, que esperaba un fotograma marcado como keyframe en el canal/flags esperados. Si la cámara envía el vídeo en otro canal o no marca el keyframe como esperaba la app, `FrameOrder` no entregaba nada y el decodificador se quedaba en `dec=0`.
 
-Si la instalación anterior se quedó colgada, desinstala primero CamaraFull (o borra la sesión pendiente del instalador) y después instala la 2.1.1.
+## Corrección 2.1.2
+- **Todos los fotogramas van directamente al decodificador**, sin depender del filtro de keyframe ni de `FrameOrder`.
+- **Keyframe detectado por contenido**: se buscan NAL SPS/PPS/IDR (H.264) o VPS/SPS/PPS/IDR (H.265), sin depender del canal ni de los flags.
+- **Desencriptado de I-frame por contenido**: se prueban los dos bloques AES en cada fotograma y solo se acepta el resultado si el primer NAL es SPS/PPS/IDR; los fotogramas P en claro quedan intactos.
+- Configuración de MediaCodec con CSD cacheado y reintento con/sin CSD; si llegan fotogramas y no hay imagen, se reconfigura y se vuelve a pedir el stream.
+- El visor muestra `dec=N q=N` (fotogramas decodificados y en cola).
+- El log registra el primer fotograma con canal, flags, keyframe, tamaño y primeros bytes para diagnóstico.
 
-## Cambios incluidos desde la 2.0.1
-
-### Vídeo en negro corregido
-- Detección de fotograma clave (IDR/SPS/PPS) por contenido NAL, flags y canal, no solo por número de canal.
-- Caché de SPS/PPS (H.264) o VPS/SPS/PPS (H.265) y dos configuraciones de MediaCodec (con CSD y sin CSD).
-- Se conserva el keyframe al abrir el visor y hay un vigilante que reintenta el keyframe si llegan fotogramas pero no hay imagen.
-- Normalización de NAL con prefijo de longitud a Annex-B.
-- El visor muestra `dec=N` para ver los fotogramas pintados.
-
-### Sonido
-- Botón **Sonido** en el visor y en pantalla completa.
-- Pide el audio TNP (`0x0300`/`0x0301`), soporta AAC-LC (ADTS o crudo 16 kHz mono) y PCM/G.711 8 kHz.
-- Desencripta los bloques AES del audio cuando la cámara va cifrada.
-
-### Detección de movimiento
-- Botón **Movimiento** en el visor y en pantalla completa.
-- Activa la detección en la cámara (`0x1230`, sensibilidad media) y añade detección local por luminancia del vídeo.
-- Aviso rojo **MOVIMIENTO DETECTADO** en pantalla completa y registro en el log.
-
-### WiFi y conexión automática
-- Se acepta el WiFi de casa aunque el móvil esté en 5 GHz; se envía igualmente para que la cámara use 2.4 GHz.
-- BLE: respuesta success/ok/connected, reintento de escritura y verificación aunque no confirme.
-- Búsqueda automática 5 minutos tras el BLE; descubrimiento PPPP por broadcast y barrido unicast de la subred /24.
-- Si el AP `CAM_…` no aparece, no se pierden 30 s intentando conectar a él.
-- `registerReceiver` con flags en Android 13/14, `foregroundServiceType="connectedDevice"`, permisos Bluetooth y notificaciones en tiempo de ejecución.
-
-### API local
-- `POST /api/v1/audio {enabled}` y `POST /api/v1/motion {enabled}`.
+Se mantienen las mejoras de la 2.1.1: audio AAC/G.711, detección de movimiento, WiFi/BLE más robusto, permisos Android 14 y empaquetado compatible con Android 6/7.
 
 ## Archivos
-- `CamaraFull-2.1.1-android6-api23.apk` → móvil antiguo Android 6/7 (minSdk 23, targetSdk 23).
-- `CamaraFull-2.1.1-android14-api34.apk` → Android 14 (minSdk 23, targetSdk 34).
+- `CamaraFull-2.1.2-android6-api23.apk` → móvil antiguo Android 6/7 (minSdk 23, targetSdk 23).
+- `CamaraFull-2.1.2-android14-api34.apk` → Android 14 (minSdk 23, targetSdk 34).
 
-## Importante
-La app usa la conexión local de la cámara. Para ver imagen y oír sonido, el móvil y la cámara deben estar en la misma WiFi (o el móvil en el AP `CAM_…`). Con datos móviles no se recibe el vídeo local.
+Misma clave de firma que 2.0.1/2.1.x: se instala como actualización directa.
+
+## Nota
+La app usa la red local: el móvil y la cámara deben estar en la misma WiFi (o el móvil en el AP `CAM_…`). Con datos móviles no se recibe vídeo local.
 
 ## Verificación
-- Instalado y abierto en Android 6.0 (API 23) y Android 7.0 (API 24), también por la interfaz del instalador.
+- Instalado y abierto en Android 6.0 (API 23) y Android 7.0 (API 24).
 - Firmas v1+v2 (y v3 en Android 14), zipalign correcto.
 - SHA-256:
-  - `CamaraFull-2.1.1-android6-api23.apk` → `ce801506a1aa2fa39591eab03e45453c4aeb6d258d4c8e022e407cbb03768a2e`
-  - `CamaraFull-2.1.1-android14-api34.apk` → `25aef0367d713924821eb49a73a171b4ef6ed178f72b041ab7753942b3020cba`
+  - `CamaraFull-2.1.2-android6-api23.apk` → `78731bfdc61cfcd8ebe26e8424176960972a22dda9a93a5a9da673642ff57a64`
+  - `CamaraFull-2.1.2-android14-api34.apk` → `b7b4bca0f5cd90e6016d342787cf37cbb717499af31ca8b099a64f7ca9011a4d`
