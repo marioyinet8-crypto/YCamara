@@ -1,32 +1,48 @@
-# CamaraFull 2.0.1 — APK reparados
+# CamaraFull 2.1.0 — vídeo, audio, movimiento y conexión WiFi reforzada
 
-## Qué pasaba con el APK original
-El APK `CamaraFull-2.0.0-compat-api23.apk` estaba bien firmado (v1+v2) y mostraba la pantalla de instalación, pero:
+## Cambios de la versión 2.1.0
 
-- Incluía el dex completo de Kotlin sin optimizar: 2,4 MB y 14.125 métodos. En un móvil antiguo con Android 7 el `dex2oat` del instalador tarda muchísimo y parece que la instalación nunca termina.
-- Estaba compilado con `targetSdk 30`, no con Android 6/7.
-- No pedía los permisos de Bluetooth en tiempo de ejecución para Android 12+.
-- En Android 14 faltaba el tipo de servicio en primer plano (`connectedDevice`) y su permiso, y el receptor de escaneo WiFi usaba `registerReceiver` sin los flags obligatorios.
+### Vídeo en negro corregido
+- Detección de fotograma clave (IDR/SPS/PPS) por contenido NAL, flags y canal, no solo por número de canal. Así el decodificador ya no se queda esperando un keyframe que nunca llega.
+- Se guardan y cachean SPS/PPS (H.264) o VPS/SPS/PPS (H.265) y se prueban dos configuraciones de MediaCodec (con CSD y sin CSD) si el móvil rechaza una.
+- Se conserva el keyframe al abrir el visor y se añade un vigilante: si llegan fotogramas pero no hay imagen, se reintenta el keyframe y se reconfigura el decodificador.
+- Se normalizan NAL con prefijo de longitud a formato Annex-B.
+- El visor muestra `dec=N` para ver cuántos fotogramas ha pintado el decodificador.
 
-## Qué se ha hecho
-- Recompilado, alineado y firmado de nuevo con v1+v2 (y v3 en la versión Android 14).
-- Reducido el dex con R8: de 2,4 MB a 343 KB; el APK pasa de 1,06 MB a 453 KB. La app es la misma; solo se eliminó código de librería que no se usa.
-- **Versión Android 6:** `minSdk 23`, `targetSdk 23`, permisos Bluetooth clásicos. Pensada para el móvil antiguo.
-- **Versión Android 14:** `minSdk 23`, `targetSdk 34`, `foregroundServiceType="connectedDevice"` + permiso, `POST_NOTIFICATIONS`, permisos de Bluetooth en tiempo de ejecución y `registerReceiver` con `RECEIVER_NOT_EXPORTED`.
-- Firma nueva válida desde 2020. Si tenías instalada una versión anterior de CamaraFull, desinstálala antes de instalar esta.
+### Sonido
+- Botón **Sonido** en el visor y en pantalla completa.
+- Pide el audio al stream TNP (`0x0300`/`0x0301`), soporta AAC-LC (ADTS o crudo 16 kHz mono) y PCM/G.711 8 kHz.
+- Desencripta los bloques AES del audio cuando la cámara va cifrada.
+
+### Detección de movimiento
+- Botón **Movimiento** en el visor y en pantalla completa.
+- Activa la detección en la cámara (`0x1230`, sensibilidad media) y añade detección local por análisis de luminancia del vídeo, para que funcione aunque la cámara no soporte el comando.
+- Aviso rojo **MOVIMIENTO DETECTADO** en pantalla completa y registro en el log.
+
+### WiFi y conexión automática
+- Se acepta el WiFi de casa aunque el móvil esté en 5 GHz: se envía igualmente para que la cámara use la banda de 2.4 GHz (antes se abortaba).
+- BLE: se acepta cualquier respuesta `success/ok/connected`, se reintenta una escritura si no hay respuesta y, si la cámara aplica los datos sin confirmar, se continúa verificando en la red.
+- Búsqueda automática en segundo plano hasta 5 minutos tras el BLE para detectar la cámara cuando aparezca en la WiFi de casa.
+- Descubrimiento PPPP por broadcast + barrido unicast de la subred /24 (funciona en routers que bloquean broadcast).
+- Si el AP `CAM_…` no aparece en el escaneo, no se pierden 30 s intentando conectar a él: se usa directamente la WiFi actual.
+- Se corrige `registerReceiver` con flags en Android 13/14 (`RECEIVER_NOT_EXPORTED`).
+- `LocalService` declara `foregroundServiceType="connectedDevice"` y su permiso en Android 14.
+
+### API local
+- Nuevos endpoints: `POST /api/v1/audio {enabled}` y `POST /api/v1/motion {enabled}`.
 
 ## Archivos
-- `CamaraFull-2.0.1-android6-api23.apk` → móvil antiguo Android 6/7 (también instala en Android 6 o superior).
-- `CamaraFull-2.0.1-android14-api34.apk` → Android 14 (también Android 10-14).
+- `CamaraFull-2.1.0-android6-api23.apk` → móvil antiguo Android 6/7 (minSdk 23, targetSdk 23).
+- `CamaraFull-2.1.0-android14-api34.apk` → Android 14 (minSdk 23, targetSdk 34).
 
-## Instalación
-1. Desinstala CamaraFull si ya estaba instalada.
-2. Copia el APK al móvil y ábrelo. Si el sistema lo pide, activa «Instalar apps desconocidas» para el explorador de archivos.
-3. Pulsa Instalar. La primera instalación tarda solo unos segundos.
+Ambos están firmados con la misma clave que la versión 2.0.1: si ya tenías instalada la 2.0.1, se actualiza directamente. Si vienes de la 2.0.0 original, desinstala antes.
+
+## Importante para la imagen y el sonido
+La app usa la conexión local (PPPP/UDP de la cámara). Para ver imagen y oír el sonido, el móvil y la cámara deben estar en la misma WiFi (o el móvil en el AP `CAM_…` de la cámara). Si el móvil está en datos móviles, la app no puede recibir el vídeo local.
 
 ## Verificación
-- Instalado y abierto correctamente en Android 6.0 (API 23) y Android 7.0 (API 24) de prueba.
-- Firmas verificadas: v1 para Android 6 y v2/v3 para Android 7/14.
+- Instalado y abierto en Android 6.0 (API 23) y Android 7.0 (API 24).
+- Firmas v1+v2 (y v3 en Android 14), zipalign correcto.
 - SHA-256:
-  - `CamaraFull-2.0.1-android6-api23.apk` → `924b7f2d86f01b4b25a3b037d2a2733f41bc98e157fd5d0b41a34b125e8a1eea`
-  - `CamaraFull-2.0.1-android14-api34.apk` → `367e1069e33b3f7e6d4fca7a29bebe938fcaf394149f5ec1460d7b8f434a165d`
+  - `CamaraFull-2.1.0-android6-api23.apk` → `5673165c5c4d85184aa33482d5f508aad76ba9547b454b114b6b5da3d20453ef`
+  - `CamaraFull-2.1.0-android14-api34.apk` → `94fc77636a96a6028dbc99b0b9016803e53be182623fc0f1cfade7ab22bce427`
