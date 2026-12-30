@@ -26,5 +26,5 @@ La app usa la red local: el móvil y la cámara deben estar en la misma WiFi (o 
 - Instalado y abierto en Android 6.0 (API 23) y Android 7.0 (API 24).
 - Firmas v1+v2 (y v3 en Android 14), zipalign correcto.
 - SHA-256:
-  - `CamaraFull-2.1.2-android6-api23.apk` → `78731bfdc61cfcd8ebe26e8424176960972a22dda9a93a5a9da673642ff57a64`
-  - `CamaraFull-2.1.2-android14-api34.apk` → `b7b4bca0f5cd90e6016d342787cf37cbb717499af31ca8b099a64f7ca9011a4d`
+  - `CamaraFull-2.1.2-android6-api23.apk` → `f09a5726321ca3961275a48fbbd21de27b8e09029af61b09607d73f8dd6909c2`
+  - `CamaraFull-2.1.2-android14-api34.apk` → `5df5ec4e24819b3508114ce8d9e8a4e9b655b7d73f6cdb74737fe437b29af8e7`
