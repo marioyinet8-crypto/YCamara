@@ -44,5 +44,5 @@ La app usa la conexión local (PPPP/UDP de la cámara). Para ver imagen y oír e
 - Instalado y abierto en Android 6.0 (API 23) y Android 7.0 (API 24).
 - Firmas v1+v2 (y v3 en Android 14), zipalign correcto.
 - SHA-256:
-  - `CamaraFull-2.1.0-android6-api23.apk` → `2ab90cc765ffb5775351aa0785962e4dfd4e4444ad3e9ecafe04fe0171aa2eaa`
-  - `CamaraFull-2.1.0-android14-api34.apk` → `3fa33f497fd2001380f3e7d90eb3168379d793d977454621db83a750583ab272`
+  - `CamaraFull-2.1.0-android6-api23.apk` → `85ae91d86bfdc1df54a160b8ac8e77fe3c7d9572e489ea3fe1a8681d8971b8b2`
+  - `CamaraFull-2.1.0-android14-api34.apk` → `b79206030135589d17cb501e031738611b113eec7ff9c6ecc2412bcf28a5f8af`
